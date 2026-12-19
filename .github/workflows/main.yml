@@ -1,0 +1,41 @@
+name: Clipper
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "URL YouTube, pisahkan dengan spasi atau koma"
+        required: false
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip proyek
+        run: unzip -o clipper.zip
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Install
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ffmpeg
+          pip install -U "yt-dlp[default]" requests
+      - name: Cookies YouTube (opsional)
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          if [ -n "$YT_COOKIES" ]; then printf '%s' "$YT_COOKIES" > cookies.txt; fi
+      - name: Jalankan clipper
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: gemini-2.5-flash
+          URLS: ${{ github.event.inputs.urls }}
+        run: python clipper.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hasil-klip
+          path: out/
